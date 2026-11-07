@@ -1,0 +1,34 @@
+# Pull requests and pushes to main: lint/test/vuln-scan the Go code, build and
+# Trivy-scan the image, and prove the image + Helm chart work together on kind.
+# Nothing is pushed from here; publishing happens in release.yml.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    uses: jpoplar3000/actions-workflows/.github/workflows/go-ci.yml@v1
+
+  container:
+    uses: jpoplar3000/actions-workflows/.github/workflows/container.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      push: false
+
+  helm-kind:
+    uses: jpoplar3000/actions-workflows/.github/workflows/helm-kind-test.yml@v1
+    with:
+      release-name: go-service

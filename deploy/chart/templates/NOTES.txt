@@ -1,0 +1,5 @@
+{{ include "go-service.fullname" . }} is deployed.
+
+Try it:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "go-service.fullname" . }} 8080:{{ .Values.service.port }}
+  curl 'http://localhost:8080/api/v1/hello?name=you'{{ if .Values.apiToken.enabled }} -H "Authorization: Bearer $TOKEN"{{ end }}

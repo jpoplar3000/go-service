@@ -1,0 +1,126 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/jpoplar3000/go-service
+  # Defaults to the chart appVersion. Set a digest to pin an exact image.
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Non-secret configuration, rendered as environment variables (12-factor III).
+config:
+  logLevel: info
+  greeting: Hello
+  shutdownDrain: 5s
+  shutdownTimeout: 10s
+
+# Extra plain environment variables.
+extraEnv: []
+
+# Secrets. The API token is read from a Kubernetes Secret, which can be
+# created by External Secrets Operator from Vault (see externalSecret below)
+# or by hand for local development.
+apiToken:
+  enabled: false
+  # Name of the Secret holding the token. Defaults to "<fullname>-secrets".
+  existingSecret: ""
+  key: api-token
+
+externalSecret:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault
+  # Path of the secret in Vault's KV v2 engine, and the property to read.
+  remoteRef:
+    key: go-service
+    property: api-token
+
+serviceAccount:
+  create: true
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Gateway API route (preferred). Attaches to the shared Gateway created by
+# platform-infra.
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs:
+    - name: public
+      namespace: envoy-gateway-system
+  hostnames: []
+
+# Classic Ingress, for clusters without Gateway API.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: go-service.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 75
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Requires the Prometheus Operator CRDs.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+# Must exceed config.shutdownDrain + config.shutdownTimeout.
+terminationGracePeriodSeconds: 30
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway

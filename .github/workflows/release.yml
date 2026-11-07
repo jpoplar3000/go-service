@@ -1,0 +1,60 @@
+# Conventional commits on main -> release-please opens a release PR.
+# Merging it tags vX.Y.Z, then this workflow publishes a signed multi-arch
+# image to GHCR and opens a promotion PR in platform-infra. CI never touches
+# a cluster: Argo CD deploys whatever platform-infra's main says.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: jpoplar3000/actions-workflows/.github/workflows/container.yml@v1
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      push: true
+      version: ${{ needs.release-please.outputs.version }}
+
+  # GitOps promotion: open a PR in platform-infra that pins the chart to this
+  # release tag and the image to the digest just published. Merging that PR
+  # deploys it (Argo CD syncs). Skipped until the GitHub App is configured.
+  promote:
+    needs: [release-please, publish]
+    if: vars.GITOPS_APP_CLIENT_ID != ''
+    uses: jpoplar3000/actions-workflows/.github/workflows/gitops-promote.yml@v1
+    with:
+      app: go-service
+      revision: v${{ needs.release-please.outputs.version }}
+      digest: ${{ needs.publish.outputs.digest }}
+      gitops-repo: jpoplar3000/platform-infra
+      app-client-id: ${{ vars.GITOPS_APP_CLIENT_ID }}
+    secrets:
+      app-private-key: ${{ secrets.GITOPS_APP_PRIVATE_KEY }}

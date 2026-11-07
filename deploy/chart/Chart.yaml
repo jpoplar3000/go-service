@@ -1,0 +1,13 @@
+apiVersion: v2
+name: go-service
+description: Twelve-factor Go HTTP service
+type: application
+# Both versions are bumped by release-please on every release.
+version: 0.1.0 # x-release-please-version
+appVersion: "0.1.0" # x-release-please-version
+home: https://github.com/jpoplar3000/go-service
+sources:
+  - https://github.com/jpoplar3000/go-service
+maintainers:
+  - name: Jon Poplar
+    url: https://github.com/jpoplar3000

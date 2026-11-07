@@ -1,0 +1,9 @@
+# Third-party actions must be SHA-pinned. Reusable workflows from my own
+# actions-workflows repo are trusted and pinned to the floating major tag
+# (@v1) so this repo picks up non-breaking pipeline fixes automatically.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "jpoplar3000/*": ref-pin
+        "*": hash-pin
