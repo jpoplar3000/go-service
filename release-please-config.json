@@ -8,8 +8,12 @@
     ".": {
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
-        { "type": "generic", "path": "deploy/chart/Chart.yaml" }
-      ]
+        {
+          "type": "generic",
+          "path": "deploy/chart/Chart.yaml"
+        }
+      ],
+      "initial-version": "0.1.0"
     }
   }
 }
